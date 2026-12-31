@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#fbfaf5">
+  <title>日见 · 每日新闻</title>
+  <style>
+    :root {
+      --paper: #fbfaf5;
+      --ink: #20211e;
+      --muted: #60625c;
+      --rule: #d4d3ca;
+      --red: #ae3325;
+      --serif: "Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC","SimSun",Georgia,serif;
+      --sans: -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      font: 100%/1.6 var(--sans);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    .paper { width: min(76rem, 92%); margin: 0 auto; }
+    header { margin-top: clamp(1rem, 3.5vw, 3rem); border-top: 5px solid var(--ink); }
+    .masthead { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: clamp(1.1rem,2.5vw,2.25rem) 0; }
+    .brand { min-width: 0; display: flex; align-items: center; gap: clamp(.65rem,1.6vw,1.35rem); }
+    .brand-seal { display: inline-block; position: relative; width: clamp(2.6rem,5vw,4.5rem); height: clamp(2.6rem,5vw,4.5rem); overflow: hidden; color: var(--red); flex: none; }
+    .brand-seal::before { content: ""; position: absolute; inset: 0; background: currentColor; border-radius: 50%; }
+    .brand-seal::after { content: ""; position: absolute; inset: 50% -1px 0; background: repeating-linear-gradient(to bottom, var(--paper) 0 3px, transparent 3px 7px); }
+    .brand-name { min-width: 0; overflow-wrap: anywhere; margin: 0; font: 900 clamp(2.85rem,6.2vw,5.3rem)/1.06 var(--serif); letter-spacing: -.09em; padding-right: .07em; }
+    .publication { margin-left: .2rem; padding-left: 1.05rem; border-left: 1px solid #aaa99e; color: var(--muted); font: 600 1rem/1.5 var(--serif); letter-spacing: .12em; }
+    .edition-date { flex: none; text-align: right; }
+    .edition-date strong { display: block; font: 700 clamp(1.05rem,2vw,1.65rem)/1.3 Georgia,serif; font-variant-numeric: tabular-nums; }
+    .edition-date span { display: block; margin-top: .3rem; font-size: .82rem; color: var(--muted); }
+    .controls { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
+    .channels { display: flex; align-items: stretch; gap: clamp(.55rem,2.1vw,1.8rem); overflow: auto; }
+    button { font: inherit; cursor: pointer; }
+    .chip, .refresh { border: 0; color: var(--ink); background: transparent; white-space: nowrap; }
+    .chip { position: relative; padding: .8rem .18rem; font-size: .96rem; }
+    .chip[aria-pressed="true"] { color: var(--red); font-weight: 700; }
+    .chip[aria-pressed="true"]::after { content: ""; position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: currentColor; }
+    .refresh { display: inline-flex; gap: .45rem; align-items: center; padding: .5rem .15rem .5rem .6rem; font-size: .9rem; color: var(--muted); flex: none; }
+    .refresh svg { width: 1rem; height: 1rem; }
+    .refresh:disabled { opacity: .65; cursor: progress; }
+    .refresh:hover:enabled, .chip:hover { color: var(--red); }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+    .chip:focus-visible { outline-offset: -3px; }
+    .status { margin: .75rem 0 1.25rem; font-size: .85rem; color: var(--muted); }
+    .status.warn { color: #8d3f1d; }
+    main { min-height: 40vh; }
+    .lead-grid { display: grid; grid-template-columns: minmax(0,1.65fr) minmax(17rem,1fr); column-gap: clamp(1.5rem,4vw,4rem); padding: .55rem 0 2.25rem; }
+    .lead-grid.solo { grid-template-columns: minmax(0,1fr); }
+    .lead { display: flex; flex-direction: column; align-items: flex-start; }
+    .kicker { display: flex; align-items: center; gap: .6rem; font-size: .86rem; font-weight: 700; color: var(--red); letter-spacing: .08em; }
+    .kicker::before { content: ""; width: 1.85rem; height: 3px; background: var(--red); }
+    a { color: inherit; text-decoration: none; }
+    a:hover, a:focus-visible { color: var(--red); }
+    a:hover .headline, a:focus-visible .headline { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .17em; }
+    h2,h3,p { margin: 0; }
+    .headline { overflow-wrap: anywhere; }
+    .lead h2 { margin: .85rem 0 .65rem; font: 800 clamp(2.05rem,4.2vw,3.75rem)/1.23 var(--serif); letter-spacing: -.04em; }
+    .summary { color: #50514b; margin-top: .35rem; font-size: 1.02rem; line-height: 1.85; overflow-wrap: anywhere; }
+    .meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: .22rem .75rem; font-size: .82rem; color: var(--muted); }
+    .lead .meta { margin-top: 1.3rem; }
+    .category { color: var(--red); font-weight: 650; }
+    .side { border-left: 1px solid var(--rule); padding-left: clamp(1rem,3vw,2.4rem); }
+    .side-heading { display: flex; align-items: center; gap: .8rem; font: 700 1.05rem/1.4 var(--serif); }
+    .side-heading::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+    .side-story { display: block; padding: .9rem 0; border-bottom: 1px solid var(--rule); }
+    .side-story:last-child { padding-bottom: 0; border-bottom: 0; }
+    .side-story h3 { margin-bottom: .35rem; font: 700 clamp(1.05rem,1.65vw,1.28rem)/1.5 var(--serif); }
+    .news-header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .9rem 0; border-top: 3px solid var(--ink); border-bottom: 1px solid var(--ink); }
+    .news-header h2 { font: 750 clamp(1.4rem,2.15vw,1.8rem)/1.4 var(--serif); }
+    .news-header span { color: var(--muted); font-size: .88rem; }
+    .row { display: grid; grid-template-columns: minmax(4rem,6.5rem) minmax(0,1fr) minmax(4rem,11rem); align-items: baseline; column-gap: 1.6rem; padding: 1.1rem 0; border-bottom: 1px solid var(--rule); }
+    .row .category, .row .source { font-size: .88rem; }
+    .row h3 { font: 650 clamp(1.1rem,1.75vw,1.4rem)/1.5 var(--serif); }
+    .byline { margin-top: .22rem; font-size: .82rem; color: var(--muted); }
+    .row .source { text-align: right; color: var(--muted); overflow-wrap: anywhere; }
+    .placeholder { padding: 3rem 1.2rem 4rem; text-align: center; border-block: 1px solid var(--rule); }
+    .placeholder strong { font: 700 1.6rem/1.5 var(--serif); }
+    .placeholder p { margin-top: .7rem; color: var(--muted); }
+    footer { margin: 2.5rem 0 1.25rem; border-top: 1px solid var(--ink); padding-top: .7rem; color: var(--muted); font-size: .82rem; display: flex; justify-content: space-between; gap: .85rem; flex-wrap: wrap; }
+    footer b { color: var(--ink); font-family: var(--serif); }
+    [hidden] { display: none !important; }
+    @media (max-width: 46rem) {
+      .paper { width: 90%; }
+      .publication { display: none; }
+      .controls { gap: .5rem; }
+      .channels { gap: 1rem; }
+      .refresh { padding-right: 0; }
+      .lead-grid { display: block; padding-bottom: 1.7rem; }
+      .side { margin-top: 1.6rem; border: 0; padding: 0; }
+      .side-story { padding: .7rem 0; }
+      .row { grid-template-columns: minmax(0,1fr) auto; gap: .3rem .8rem; padding: .9rem 0; }
+      .row .category { grid-column: 1; grid-row: 1; }
+      .row .source { grid-column: 2; grid-row: 1; }
+      .row .story-text { grid-column: 1/-1; }
+    }
+    @media (max-width: 23rem) {
+      .paper { width: 92%; display:none;}
+      .edition-date span { font-size: .76rem; }
+      .refresh { padding-left: .3rem; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="paper" style="display:none">
+    <header>
+      <div class="masthead">
+        <div class="brand">
+          <span aria-hidden="true" class="brand-seal"></span>
+          <h1 id="brand-name" class="brand-name">日见</h1><span class="publication">每日新闻</span>
+        </div>
+        <div class="edition-date"><strong id="date">—</strong><span id="weekday">北京时间</span></div>
+      </div>
+      <div class="controls">
+        <nav aria-label="新闻频道" class="channels" id="channels"><button class="chip" type="button" aria-pressed="true">全部</button></nav>
+        <button class="refresh" id="refresh" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M19.2 9a7.5 7.5 0 1 0 .2 5.5"/></svg>刷新</button>
+      </div>
+    </header>
+    <p class="status" role="status" aria-live="polite" id="status">正在读取新闻…</p>
+    <main id="news" aria-label="新闻内容">
+      <div class="placeholder"><strong>正在载入本期新闻</strong><noscript><p>请启用 JavaScript 以读取每日新闻。</p></noscript></div>
+    </main>
+    <footer><b id="footer-title">日见 · 每日新闻</b><span>点击标题，在新标签页阅读原文</span></footer>
+  </div>
+  <script src="./config.js"></script>
+  <script src="./html.js"></script>
+  <script>
+    (() => {
+      'use strict';
+      const config = window.NEWS_CONFIG || {};
+      const siteName = typeof config.siteName === 'string' && config.siteName.trim() ? config.siteName.trim() : '日见';
+      const byId = id => document.getElementById(id);
+      const status = byId('status');
+      const channels = byId('channels');
+      const main = byId('news');
+      const refresh = byId('refresh');
+      const offset = 8 * 3600000;
+      const beijingDay = () => new Date(Date.now() + offset).toISOString().slice(0, 10);
+      const allChannels = Symbol('all');
+      let active = allChannels;
+      let edition = null;
+      let loading = false;
+      let retry = 0;
+      let editionTimer = 0;
+      let deferredRefresh = false;
+
+      function element(tag, cls, value) {
+        const node = document.createElement(tag);
+        if (cls) node.className = cls;
+        if (value) node.textContent = value;
+        return node;
+      }
+      function message(value, warn = false) {
+        status.textContent = value;
+        status.classList.toggle('warn', warn);
+      }
+      function apiAddress(value) {
+        const invalid = '请在 config.js 中将 apiBase 设为完整的 HTTP(S) 地址，或以 / 开头的同站代理路径。';
+        if (typeof value !== 'string' || !value.trim()) throw new Error(invalid);
+        const input = value.trim();
+        if (/^[\/]{2}/.test(input) || /[?#\\\s]/.test(input)) throw new Error(invalid);
+        let address;
+        try {
+          if (input.startsWith('/') && /^https?:$/.test(location.protocol)) address = new URL(input, location.origin);
+          else if (/^https?:\/\//i.test(input)) address = new URL(input);
+          else throw new Error();
+        } catch { throw new Error(invalid); }
+        if (address.username || address.password) throw new Error(invalid);
+        if (location.protocol === 'https:' && address.protocol === 'http:') {
+          throw new Error('此页面使用 HTTPS。请将 config.js 中的 apiBase 改为 HTTPS API 地址，或使用本站的 HTTPS 反向代理路径。');
+        }
+        return address.href.replace(/\/+$/, '');
+      }
+      function safeHref(value) {
+        if (typeof value !== 'string' || !/^\/go\/[A-Za-z0-9_-]{40,5550}$/.test(value)) return '';
+        const token = value.slice(4);
+        if (token.length % 4 === 1 || /[^A-Za-z0-9_-]/.test(token)) return '';
+        // 未填充 Base64URL 的最后一组必须将未使用的位留为零。
+        if (token.length % 4 === 2 && !/[AQgw]$/.test(token)) return '';
+        if (token.length % 4 === 3 && !/[AEIMQUYcgkosw048]$/.test(token)) return '';
+        return value;
+      }
+      function normalize(raw) {
+        if (!raw || !Array.isArray(raw.items) || typeof raw.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw.day)) return null;
+        if (Number.isNaN(Date.parse(raw.day + 'T12:00:00+08:00'))) return null;
+        const items = [];
+        for (const item of raw.items) {
+          if (!item || typeof item.title !== 'string' || !item.title.trim()) continue;
+          const href = safeHref(item.href);
+          if (!href) continue;
+          items.push({
+            title: item.title.trim(), href,
+            source: typeof item.source === 'string' ? item.source : '',
+            category: typeof item.category === 'string' && item.category ? item.category : '综合',
+            published: typeof item.published === 'string' ? item.published : '',
+            summary: typeof item.summary === 'string' ? item.summary.trim() : ''
+          });
+        }
+        if (!items.length) return null;
+        return {day: raw.day, updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : '', stale: Boolean(raw.stale), items};
+      }
+      function localTime(input, withDay) {
+        const timestamp = Date.parse(input);
+        if (!Number.isFinite(timestamp)) return '';
+        const iso = new Date(timestamp + offset).toISOString();
+        return (withDay ? iso.slice(5,10).replace('-', '/') + ' ' : '') + iso.slice(11,16);
+      }
+      function anchor(item, cls) {
+        const node = element('a', cls);
+        node.href = apiBase + item.href;
+        node.target = '_blank';
+        node.rel = 'noopener noreferrer';
+        return node;
+      }
+      function meta(item) {
+        const result = element('div','meta');
+        result.append(element('span','category',item.category), element('span','',item.source), element('span','',localTime(item.published,true)));
+        return result;
+      }
+      function formatDate(day) {
+        byId('date').textContent = day.replaceAll('-','.');
+        byId('weekday').textContent = new Intl.DateTimeFormat('zh-CN', {weekday:'long', timeZone:'Asia/Shanghai'}).format(new Date(day+'T12:00:00+08:00')) + ' · 北京时间';
+      }
+      function renderChannels() {
+        const categories = [...new Set(edition.items.map(item => item.category))];
+        if (!categories.includes(active)) active = allChannels;
+        const oldScroll = channels.scrollLeft;
+        channels.replaceChildren();
+        for (const name of [allChannels, ...categories]) {
+          const chip = element('button', 'chip', name === allChannels ? '全部' : name);
+          chip.type = 'button';
+          chip.setAttribute('aria-pressed', String(name === active));
+          chip.addEventListener('click', () => {
+            active = name;
+            for (const button of channels.children) button.setAttribute('aria-pressed', String(button === chip));
+            renderStories();
+          });
+          channels.append(chip);
+        }
+        channels.scrollLeft = oldScroll;
+      }
+      function feature(items) {
+        const featured = element('section',items.length > 1 ? 'lead-grid' : 'lead-grid solo');
+        featured.setAttribute('aria-label','本期焦点');
+        const first = items[0];
+        const lead = element('article','lead');
+        lead.append(element('div','kicker','本期焦点'));
+        const leadLink = anchor(first,'lead-link');
+        leadLink.append(element('h2','headline',first.title));
+        lead.append(leadLink);
+        if (first.summary && first.summary !== first.title) lead.append(element('p','summary',first.summary));
+        lead.append(meta(first));
+        featured.append(lead);
+        if (items.length > 1) {
+          const aside = element('section','side');
+          aside.append(element('h2','side-heading','同期要闻'));
+          for (const item of items.slice(1)) {
+            const story = anchor(item,'side-story');
+            story.append(element('h3','headline',item.title),meta(item));
+            aside.append(story);
+          }
+          featured.append(aside);
+        }
+        return featured;
+      }
+      function stream(items, title) {
+        const section = element('section','stream');
+        const heading = element('div','news-header');
+        heading.append(element('h2','',title),element('span','',items.length+' 条'));
+        section.append(heading);
+        for (const item of items) {
+          const row = anchor(item,'row');
+          const body = element('div','story-text');
+          body.append(element('h3','headline',item.title),element('div','byline',localTime(item.published,true)));
+          row.append(element('span','category',item.category),body,element('span','source',item.source));
+          section.append(row);
+        }
+        return section;
+      }
+      function renderStories() {
+        main.replaceChildren();
+        if (active !== allChannels) {
+          main.append(stream(edition.items.filter(item => item.category === active), active+'新闻'));
+          return;
+        }
+        const count = Math.min(3,edition.items.length);
+        main.append(feature(edition.items.slice(0,count)));
+        const remainder = edition.items.slice(count);
+        if (remainder.length) main.append(stream(remainder,'更多新闻'));
+      }
+      function renderEdition(value) {
+        edition = value;
+        formatDate(edition.day);
+        renderChannels();
+        renderStories();
+      }
+      function unavailable(title = '暂时无法获取新闻', detail = '请确认新闻服务已启动，并检查网络和跨域设置，然后点击「刷新」。') {
+        const box = element('div','placeholder');
+        box.append(element('strong','',title),element('p','',detail));
+        main.replaceChildren(box);
+      }
+      function nextRetry() {
+        clearTimeout(retry);
+        retry = setTimeout(loadEdition, 5 * 60 * 1000);
+      }
+      function scheduleNextDay() {
+        clearTimeout(editionTimer);
+        const timeNow = Date.now();
+        const tomorrow = (Math.floor((timeNow + offset) / 86400000) + 1) * 86400000 - offset;
+        editionTimer = setTimeout(() => {
+          scheduleNextDay();
+          if (loading) deferredRefresh = true;
+          else loadEdition();
+        }, tomorrow - timeNow + 1100);
+      }
+      function getStored() {
+        try { return normalize(JSON.parse(localStorage.getItem(cacheKey))); } catch { return null; }
+      }
+      async function loadEdition() {
+        if (loading) return;
+        loading = true;
+        clearTimeout(retry);
+        refresh.disabled = true;
+        message(edition ? '正在检查新闻更新…' : '正在读取新闻…');
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 45000);
+        try {
+          const response = await fetch(endpoint,{cache:'no-store',credentials:'omit',signal:controller.signal});
+          if (!response.ok) throw new Error('unavailable');
+          const latest = normalize(await response.json());
+          if (!latest || (edition && latest.day < edition.day)) throw new Error('older edition');
+          renderEdition(latest);
+          try { localStorage.setItem(cacheKey,JSON.stringify(latest)); } catch {}
+          if (latest.stale || latest.day !== beijingDay()) {
+            message('今日新闻正在更新，当前显示 '+latest.day+' 的最近可用版。',true);
+            nextRetry();
+          } else {
+            const updated = localTime(latest.updatedAt,true);
+            message('本期共 '+latest.items.length+' 条新闻'+(updated ? ' · 更新于 '+updated : ''));
+          }
+        } catch {
+          if (edition) message('暂时无法连接新闻服务，当前显示 '+edition.day+' 的已保存版本。',true);
+          else { message('新闻服务暂时不可用。',true); unavailable(); }
+          nextRetry();
+        } finally {
+          clearTimeout(timeout);
+          refresh.disabled = false;
+          loading = false;
+          if (deferredRefresh) { deferredRefresh = false; loadEdition(); }
+        }
+      }
+      byId('brand-name').textContent = siteName;
+      const pageTitle = siteName + ' · 每日新闻';
+      byId('footer-title').textContent = pageTitle;
+      document.title = pageTitle;
+      formatDate(beijingDay());
+      let apiBase;
+      try { apiBase = apiAddress(config.apiBase); }
+      catch (error) {
+        message('站点配置需要调整。',true);
+        unavailable('新闻 API 配置有误',error.message);
+        refresh.disabled = true;
+        return;
+      }
+      const endpoint = apiBase + '/api/news';
+      const cacheKey = 'rijian-news-v2:' + endpoint;
+      refresh.addEventListener('click',loadEdition);
+      document.addEventListener('visibilitychange',() => {
+        if (!document.hidden && (!edition || edition.day !== beijingDay() || edition.stale)) loadEdition();
+      });
+      window.addEventListener('online',loadEdition);
+      const initial = getStored();
+      if (initial) renderEdition(initial);
+      scheduleNextDay();
+      loadEdition();
+    })();
+
+  </script>
+</body>
+</html>
